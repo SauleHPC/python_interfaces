@@ -9,7 +9,7 @@ mymodule_dummy(PyObject *self, PyObject *args)
 {
   long val = 0;
 
-  printf ("in dummycall");
+  printf ("in dummy call\n");
   
   return PyLong_FromLong(val);
 }
@@ -56,7 +56,7 @@ static struct PyModuleDef mymodule_module = {
 PyMODINIT_FUNC
 PyInit_mymodule(void)
 {
-  printf("initcall\n");
+  printf("init call\n");
   return PyModuleDef_Init(&mymodule_module);
 }
 
