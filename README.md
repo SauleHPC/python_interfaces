@@ -67,11 +67,64 @@ documentation.
 The function itself doesn't do much, it returns a python integer `0`
 and prints a message.
 
-### how to use this
+### How to use this
 
 Compile the C file into a `mymodule.so` library.
 
 In python it is straight forward to use, you import the library
 `import mymodule` and call the function `mymodule.dummy()`.
 
+What else do we need to know. Really there are 2 things that seem
+truly critical: how to return values to Python, how to take values
+from Python.
 
+There is more than that that you may eventually need to know: how to
+exceptions, how to do complex initialization, how to call a Python
+function from C, and how to manage memory coherently with Python, how
+to put the modules in a package manager. But let's focus on the basic two.
+
+## How to return values to Python
+
+You can't return bits of C to Python. Anything you want to pass back
+needs to be wrapped in a Python object structure. You can return any
+valid `PythonObject*` And so you could construct them in any valid way
+you want. But the easier way of doing this is to build them explicitly
+with `Py_BuildValue`. There might be performance reasons to do
+something else; but let's start easy.
+
+You can see examples in `return/dummy.c` with calling codes in `return/test.py`.
+
+`Py_BuildValue` works a bit like `printf`. It takes a format string
+and then a list of values. (Note: The number of parameters "declared" in the
+format string has to match the number of parameters passed or
+undefined behavior will happen, aka some weird crash of some sort).
+
+For instance basic returns will look like:
+```
+  long val = 12;
+  return Py_BuildValue("l", val); //one integer
+```
+
+```
+  return Py_BuildValue(""); //None
+```
+
+```
+  char* str = "foobar";
+  return Py_BuildValue("s", str); // a string
+```
+
+Note that the values get copied into the Python object and do not keep
+pointers back to the C memory, so that string that will be visible to
+Python is a copy of that string. In other words, Python will not keep
+explicit references to the C memory, and the C side memory management
+is up to the C code. So if the string was dynamically allocated it
+needs to be freed.
+
+```
+  char* str = malloc(7);
+  strcpy(str, "foobar");
+  PyObject* obj = Py_BuildValue("s", str); // a string
+  free(str);
+  return obj;
+```
