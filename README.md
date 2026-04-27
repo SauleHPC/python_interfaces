@@ -1,4 +1,4 @@
-# How to C modules in Python
+# How to: C modules in Python
 
 
 Core documentation is in https://docs.python.org/3/extending/extending.html
@@ -198,4 +198,82 @@ need. For instance:
   return l;
 ```
 
-The documentation of these PyList object is [here](https://docs.python.org/3/c-api/list.html) but you will find documentation for many of Python concrete type is [here](https://docs.python.org/3/c-api/concrete.html)
+The documentation of these PyList object is [here](https://docs.python.org/3/c-api/list.html) but you will find documentation for many of Python concrete type is [here](https://docs.python.org/3/c-api/concrete.html).
+
+
+## Taking parameters
+
+The parameters to functions in Python can be passsed in two different
+ways. They can be positional parameters, or keyword arguments. And
+because of that, there are two main functions to retrieve those: the
+one to parse positional argumnets, one to parse positional arguments
+and keyword arguments.
+
+### Positional arguments
+
+You parse positional arguments with function `PyArg_ParseTuple()` which
+works a bit like `sscanf()`. It takes the `args` object, a format
+string, and pointers to the variables to set.
+
+Taking a single `int` as a parameter:
+```
+  int myint = -1;
+  PyArg_ParseTuple(args, "i", &myint);
+```
+
+Note that `PyArg_ParseTuple()` will set exceptions in cases where the
+passed parameters do not match the expected format. It also returns
+`true` on success and `false` otherwise so that the C code can know
+whether the function worked or not. 
+
+You can take multiple arguments like that:
+```
+  int myint = -1;
+  double mydouble = -1;
+  int reterr = PyArg_ParseTuple(args, "id", &myint, &mydouble);
+```
+
+You can take strings as well, in which case you will get a pointer to
+the internal python buffer. Feel free to copy it if needed.
+
+```
+  char* mystr;
+  int reterr = PyArg_ParseTuple(args, "s", &mystr);
+```
+
+### Complex objects
+
+If you need to get other kinds of objet, you will get them as a
+`PyObject*` and work from there. For instance, if you expect a dict
+that has key "bar" which is an integer. Note that you need to confirm
+that it is a dict that you received and check that it has the right
+key and that the value therein is an integer:
+
+```
+
+  PyObject* mydict;
+  int reterr = PyArg_ParseTuple(args, "O", &mydict);
+  if (reterr) {
+    if (PyDict_Check(mydict)) {
+      if (PyDict_ContainsString(mydict, "bar")) {
+        PyObject* val = PyDict_GetItemString(mydict, "bar");
+		if (PyLong_Check(val)) {
+		  int ival = PyLong_AsInt(val);
+		  printf ("%d\n", ival);
+	    }
+	  }
+    }
+  }
+```
+
+### Keyword arguments
+
+
+
+
+### Variants
+
+There are other variants that can be used to reduce the boiler plate a
+little bit. for instance, there is special syntax for functions that
+take no arguments, or functions that take exactly one. One can have
+the function receive a C-array of `PyObject*`.
