@@ -3,6 +3,8 @@
 
 Core documentation is in https://docs.python.org/3/extending/extending.html
 
+This might be useful too: https://docs.python.org/3/c-api/index.html
+
 It is quite poorly written.
 So I'll break it down.
 
@@ -94,6 +96,8 @@ something else; but let's start easy.
 
 You can see examples in `return/dummy.c` with calling codes in `return/test.py`.
 
+### Basic types
+
 `Py_BuildValue` works a bit like `printf`. It takes a format string
 and then a list of values. (Note: The number of parameters "declared" in the
 format string has to match the number of parameters passed or
@@ -128,3 +132,70 @@ needs to be freed.
   free(str);
   return obj;
 ```
+
+### Complex types
+
+You can also do tuples:
+```
+  long val = 12;
+  long val2 = 24;
+  return Py_BuildValue("(l,l)", val, val2); 
+```
+
+lists:
+```
+  long val = 12;
+  long val2 = 24;
+  char* str = "foobar";
+  return Py_BuildValue("[l,l,s]", val, val2, str); 
+```
+
+
+dictionaries:
+```
+  long val = 12;
+  long val2 = 24;
+  char* str = "foo";
+  char* str2 = "bar";
+  return Py_BuildValue("{s:l,s:l}", str, val, str2, val2); 
+```
+
+All of these support nesting, so for instance:
+```
+  long val = 12;
+  long val2 = 24;
+  char* str = "foo";
+  char* str2 = "bar";
+  char* str3 = "fubr";
+  
+  return Py_BuildValue("{s:l,s:{s:l}}", str, val, str2, str3, val2); 
+```
+
+### Python Objects
+
+`Py_BuildValue` should build most of what you need. But there are
+still many structures that you can't create from `Py_BuildValue`. It
+can't let you build arbitrary Python objects.
+
+But even for list and dictionaries, you might need to build them
+explicitely. The most common case is that you need to return a list
+but its length is not static. So you can't format the string and the
+function call because you don't know how many parameters there are.
+
+To solve this, you can build a list directly from the C
+interface. Then you can call append on it to format whatever you
+need. For instance:
+
+```
+  PyObject* l;
+
+  l = PyList_New(0);
+
+  for (int i=0; i<20; ++i) {
+    PyList_Append(l, Py_BuildValue("l", i));
+  }
+  
+  return l;
+```
+
+The documentation of these PyList object is [here](https://docs.python.org/3/c-api/list.html) but you will find documentation for many of Python concrete type is [here](https://docs.python.org/3/c-api/concrete.html)
