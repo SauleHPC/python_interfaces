@@ -88,6 +88,26 @@ mymodule_getdict(PyObject *self, PyObject *args)
 }
 
 
+static PyObject *
+mymodule_getkeywords(PyObject *self, PyObject *args, PyObject *keywds)
+{
+  long err = 0; //0 for OK, 1 for not OK
+
+  int myint = -1;
+  char* mystr;
+
+  char* thekwargs[] = {"val", "strin", NULL};
+  int reterr = PyArg_ParseTupleAndKeywords(args, keywds, "is", thekwargs, &myint, &mystr);
+  if (!reterr)
+    err = -1;
+
+  if (reterr)
+    printf ("%d %s\n", myint, mystr);
+  
+  return PyLong_FromLong(err);
+}
+
+
 //For initialization in stages
 static PyModuleDef_Slot mymodule_module_slots[] = {
     {0, NULL} /* End of Array Mark */
@@ -99,6 +119,7 @@ static PyMethodDef mymodule_methods[] = {
     {"gettwo",  mymodule_gettwo, METH_VARARGS, "gettwo"},
     {"getstr",  mymodule_getstr, METH_VARARGS, "getstr"},
     {"getdict",  mymodule_getdict, METH_VARARGS, "getdict"},
+    {"getkeywords",  (PyCFunction)(void(*)(void))mymodule_getkeywords, METH_VARARGS|METH_KEYWORDS, "getkeywords"},
     {NULL, NULL, 0, NULL}        /* End of Array Mark */
 };
 

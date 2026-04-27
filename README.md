@@ -268,6 +268,36 @@ key and that the value therein is an integer:
 
 ### Keyword arguments
 
+You take kwargs by accepting both kwargs and positional. Use
+`PyArg_ParseTupleAndKeywords()` to parse it. The syntax parses the
+positional arguments first and the kwargs next. The function you write
+takes 3 parameters and need to be defined differently in the module
+methods. Check out the example for details, but it looks like:
+
+```
+static PyObject *
+mymodule_getkeywords(PyObject *self, PyObject *args, PyObject *keywds)
+{
+  long err = 0; //0 for OK, 1 for not OK
+
+  int myint = -1;
+  char* mystr;
+
+  char* thekwargs[] = {"val", "strin", NULL};
+  int reterr = PyArg_ParseTupleAndKeywords(args, keywds, "is", thekwargs, &myint, &mystr);
+  if (!reterr)
+    err = -1;
+
+  if (reterr)
+    printf ("%d %s\n", myint, mystr);
+  
+  return PyLong_FromLong(err);
+}
+
+///...
+    {"getkeywords",  (PyCFunction)(void(*)(void))mymodule_getkeywords, METH_VARARGS|METH_KEYWORDS, "getkeywords"},
+///...
+```
 
 
 

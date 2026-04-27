@@ -30,3 +30,9 @@ print (type(a))
 print (a)
 
 
+a = mymodule.getkeywords(val=12, strin="bar")
+
+print (type(a))
+print (a)
+
+
